@@ -1,0 +1,120 @@
+.importer {
+  margin-bottom: 14px;
+}
+.importToggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #f1f6ff;
+  border-radius: 12px;
+  padding: 0 13px;
+  min-height: 44px;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 620;
+}
+.importToggle span {
+  margin-left: auto;
+  font-size: 13px;
+}
+.importer textarea {
+  width: 100%;
+  font: inherit;
+  min-height: 90px;
+  border: 1px solid #d7dee9;
+  border-radius: 12px;
+  padding: 10px;
+  margin-top: 10px;
+}
+.importer .wide {
+  margin-top: 6px;
+}
+.importer p,
+.habits p {
+  font-size: 14px;
+  margin-top: 8px;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 9px;
+}
+.chips button {
+  padding: 0 12px;
+  min-height: 40px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  color: #435269;
+  font-size: 14px;
+}
+.chips [aria-pressed="true"] {
+  color: var(--ink);
+  background: var(--mist);
+  border-color: var(--accent);
+}
+.habits {
+  padding: 24px 0 36px;
+}
+.habits h2 {
+  font-size: 19px;
+}
+.habits h3 {
+  margin-top: 20px;
+  font-size: 16px;
+}
+.habitStats {
+  display: flex;
+  background: #eff5ff;
+  padding: 16px 0;
+  border-radius: 16px;
+  margin: 14px 0;
+}
+.habitStats div {
+  flex: 1;
+  text-align: center;
+}
+.habitStats div + div {
+  border-left: 1px solid #d5e2f5;
+}
+.habitStats b {
+  display: block;
+  color: var(--ink);
+  font-size: 19px;
+  margin-top: 5px;
+}
+.habits p b {
+  color: var(--ink);
+}
+.draftList {
+  margin: 0 0 12px;
+  padding: 0;
+  border: 0;
+  font-size: 14px;
+  color: var(--ink);
+}
+.draftList button {
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.toast .undoDelete {
+  pointer-events: auto;
+  color: #b9d6ff;
+  font-weight: 700;
+  margin: -10px 0 -10px 10px;
+  min-height: 44px;
+}
+.backupBox input[hidden] {
+  display: none;
+}
+.backupBox button {
+  gap: 7px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 46px;
+}
+.backupBox .muted {
+  font-size: 14px;
+}

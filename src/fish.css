@@ -1,0 +1,351 @@
+.fish {
+  display: block;
+  overflow: visible;
+  aspect-ratio: 370/576;
+}
+.fish-body {
+  transform-origin: 50% 86%;
+}
+.fish-tail {
+  transform-origin: 201px 466px;
+}
+.fish-blink,
+.fish-heart {
+  transform-origin: 128px 123px;
+}
+.fish-brow {
+  transform-origin: 109px 65px;
+}
+.fish-prize {
+  transform-origin: 135px 339px;
+}
+.fish-sparkles,
+.fish-pop,
+.fish-question,
+.fish-sigh {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.swimmer .fish-question {
+  display: none;
+}
+.fish-replay {
+  margin: 12px auto;
+  display: grid;
+  place-items: center;
+  width: 138px;
+  height: 112px;
+  border-radius: 50%;
+}
+.fish-replay .fish {
+  width: 57px;
+}
+.fish-replay:focus-visible {
+  outline-offset: 0;
+}
+.reaction {
+  position: fixed;
+  left: 50%;
+  top: 47%;
+  transform: translate(-50%, -50%);
+  z-index: 8;
+  width: min(296px, 90vw);
+  text-align: center;
+  background: white;
+  box-shadow: 0 0 0 100vmax #10182655;
+  border-radius: 18px;
+  padding: 41px 16px 24px;
+}
+
+.reaction .icon {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  color: #526075;
+}
+.reaction .fish {
+  width: 90px;
+  margin: 6px auto 18px;
+}
+.reaction h2 {
+  font-size: 25px;
+}
+.reaction p {
+  font-size: 15px;
+  margin-top: 6px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fish-active .fish-body {
+    animation: ponder 4.6s ease-in-out infinite;
+  }
+  .fish-active .fish-tail {
+    animation: flick 2.3s ease-in-out infinite;
+  }
+  .fish-gaze {
+    animation: look 4.6s infinite;
+  }
+  .fish-blink {
+    animation: blink 4.6s infinite;
+  }
+  .fish-brow {
+    animation: eyebrow 4.6s infinite;
+  }
+  .fish-question {
+    animation: curious 2.3s ease-in-out infinite;
+  }
+  .fish-bought .fish-body {
+    animation: leap 1.85s ease-in-out;
+  }
+  .fish-bought .fish-tail {
+    animation: flick 0.43s ease-in-out 4;
+  }
+  .fish-heart {
+    animation: pulse 0.65s ease-out 4;
+  }
+  .fish-bought .fish-prize {
+    animation: swing 0.86s ease-in-out 2;
+  }
+  .fish-pop {
+    animation: pop 1.1s 0.2s ease-out 2 both;
+  }
+  .fish-pop.second {
+    animation-delay: 0.45s;
+  }
+  .fish-sparkles {
+    animation: glitter 0.86s ease-out 3;
+  }
+  .fish-passed .fish-body {
+    animation: snuggle 2.4s ease-in-out;
+  }
+  .fish-passed .fish-prize {
+    animation: catch 1.65s ease-in-out;
+  }
+  .fish-passed .fish-fin {
+    transform-origin: 263px 329px;
+    animation: reach 1.65s ease-in-out;
+  }
+  .fish-sigh {
+    animation: sigh 1.35s 0.75s ease-in-out both;
+  }
+  .reaction {
+    animation: reveal 0.24s ease-out;
+  }
+}
+@keyframes ponder {
+  0%,
+  100%,
+  75% {
+    transform: rotate(0);
+  }
+  22%,
+  39% {
+    transform: rotate(-7deg);
+  }
+  55%,
+  65% {
+    transform: rotate(4deg);
+  }
+}
+@keyframes look {
+  0%,
+  18%,
+  100% {
+    transform: translate(0);
+  }
+  24%,
+  49% {
+    transform: translate(11px, -23px);
+  }
+  54%,
+  72% {
+    transform: translate(18px, -7px);
+  }
+  76%,
+  95% {
+    transform: translate(-4px, 3px);
+  }
+}
+@keyframes eyebrow {
+  23%,
+  42% {
+    transform: translateY(-13px) rotate(12deg);
+  }
+}
+@keyframes blink {
+  0%,
+  13%,
+  18%,
+  68%,
+  73%,
+  100% {
+    transform: scaleY(1);
+  }
+  15.5%,
+  70.5% {
+    transform: scaleY(0.08);
+  }
+}
+@keyframes curious {
+  0%,
+  100% {
+    scale: 0.82;
+    translate: 0 9px;
+  }
+  45% {
+    scale: 1.13;
+    translate: 0 -20px;
+  }
+}
+@keyframes flick {
+  0%,
+  100% {
+    transform: skewY(0);
+  }
+  30% {
+    transform: skewY(-8deg);
+  }
+  72% {
+    transform: skewY(7deg);
+  }
+}
+@keyframes leap {
+  0%,
+  100% {
+    transform: none;
+  }
+  10% {
+    transform: scale(1.08, 0.88);
+  }
+  26% {
+    transform: translateY(-21%) rotate(-9deg) scale(0.97, 1.03);
+  }
+  44% {
+    transform: scale(1.09, 0.89);
+  }
+  59% {
+    transform: translateY(-13%) rotate(8deg);
+  }
+  73% {
+    transform: scale(1.06, 0.94);
+  }
+  84% {
+    transform: translateY(-4%) rotate(-3deg);
+  }
+}
+@keyframes pulse {
+  35% {
+    transform: scale(1.18);
+  }
+  65% {
+    transform: scale(0.94);
+  }
+}
+@keyframes swing {
+  28% {
+    transform: rotate(10deg);
+  }
+  68% {
+    transform: rotate(-8deg);
+  }
+}
+@keyframes pop {
+  0% {
+    transform: translateY(74px) scale(0);
+    opacity: 0;
+  }
+  28% {
+    opacity: 1;
+  }
+  60% {
+    transform: translateY(-5px) scale(1) rotate(12deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-90px) scale(0.7);
+  }
+}
+@keyframes glitter {
+  0%,
+  100% {
+    scale: 1;
+  }
+  50% {
+    scale: 1.12;
+    opacity: 0.5;
+  }
+}
+@keyframes reach {
+  0%,
+  18% {
+    transform: rotate(-42deg);
+  }
+  37% {
+    transform: rotate(12deg);
+  }
+  58% {
+    transform: rotate(-7deg);
+  }
+}
+@keyframes catch {
+  0% {
+    transform: translate(-98px, -110px) rotate(-50deg) scale(0.2);
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+    transform: translate(-66px, 24px) rotate(-20deg);
+  }
+  48% {
+    transform: translate(-16px, -24px) rotate(4deg);
+  }
+  68% {
+    transform: translate(18px, 6px);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes snuggle {
+  0%,
+  100% {
+    transform: none;
+  }
+  20% {
+    transform: rotate(4deg);
+  }
+  40%,
+  54% {
+    transform: rotate(-10deg) scale(1.05, 0.91);
+  }
+  70% {
+    transform: rotate(3deg);
+  }
+  83% {
+    transform: rotate(-5deg) scale(1.03, 0.97);
+  }
+}
+@keyframes sigh {
+  0% {
+    opacity: 0;
+    transform: translate(20px, 30px) scale(0);
+  }
+  40% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-44px, -74px) scale(1.2);
+  }
+}
+@keyframes reveal {
+  0% {
+    opacity: 0;
+    scale: 0.94;
+    translate: -3% -3%;
+  }
+  100% {
+    opacity: 1;
+    scale: 1;
+    translate: 0 0;
+  }
+}

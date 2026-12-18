@@ -1,0 +1,289 @@
+.libraryTitle {
+  margin-bottom: 22px;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.libraryTitle h1 {
+  margin: 0;
+}
+.periodSwitch {
+  display: flex;
+  align-items: center;
+  padding: 4px;
+  border-radius: 12px;
+  background: #f1f4f8;
+}
+.periodSwitch button {
+  min-height: 36px;
+  border-radius: 9px;
+  padding: 0 14px;
+  color: #5c6b80;
+  font-size: 14px;
+  font-weight: 600;
+}
+.periodSwitch [aria-pressed="true"] {
+  background: white;
+  color: var(--ink);
+  box-shadow: 0 1px 4px #17376017;
+}
+form > .categoryField {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.categorySelect {
+  position: relative;
+  display: inline-flex;
+  color: #344861;
+}
+.categorySelect select {
+  font: inherit;
+  font-size: 15px;
+  font-weight: 560;
+  letter-spacing: inherit;
+  appearance: none;
+  cursor: pointer;
+  background: white;
+  color: inherit;
+  height: 44px;
+  width: 100%;
+  border: 1px solid #d7dee9;
+  border-radius: 12px;
+  padding: 0 34px 0 12px;
+}
+.categorySelect svg {
+  pointer-events: none;
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  right: 11px;
+}
+.categoryField .categorySelect {
+  width: calc(66% - 18px);
+}
+.categoryLabel {
+  display: block;
+  font-size: 13px;
+  color: var(--ink);
+  margin-bottom: 4px;
+}
+.categoryReport {
+  margin-top: 24px;
+  padding: 15px 0 18px;
+  border-block: 1px solid var(--border);
+}
+.categoryReport h2 {
+  font-size: 20px;
+}
+.metricSelect {
+  color: var(--ink);
+}
+.metricSelect select {
+  width: auto;
+  padding-right: 31px;
+  text-align-last: right;
+  background: transparent;
+  border: 0;
+  font-weight: 630;
+}
+.categoryRows {
+  list-style: none;
+  padding: 0;
+  margin: 4px 0 0;
+}
+.categoryRow {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 14px;
+  border-radius: 12px;
+  padding: 11px 0;
+}
+.categoryRow:hover,
+.categoryMore:hover,
+.metricSelect select:hover {
+  background: #f6f9ff;
+}
+.categoryRow > svg {
+  color: #748398;
+}
+.categoryIcon {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  background: var(--mist);
+  border-radius: 13px;
+  color: var(--ink);
+}
+.categoryBody {
+  flex: 1;
+  min-width: 0;
+}
+.categoryValues,
+.categoryName,
+.categoryValue,
+.categoryMore {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.categoryValues {
+  justify-content: space-between;
+  row-gap: 4px;
+  font-size: 16px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.categoryName small {
+  color: var(--ink);
+  font-weight: 600;
+}
+.categoryValue {
+  margin-left: auto;
+  justify-content: flex-end;
+}
+.categoryValue b {
+  font-weight: 680;
+}
+.categoryTrack,
+.categoryTrack span {
+  display: block;
+  height: 7px;
+  border-radius: 10px;
+}
+.categoryTrack {
+  margin-top: 9px;
+  background: #edf1f6;
+}
+.categoryTrack span {
+  background: #6594ed;
+}
+.categoryRow[data-leading] .categoryTrack span {
+  background: #2860dc;
+}
+.unknown .categoryIcon {
+  background: #f3f5f8;
+  color: #677589;
+}
+.unknown .categoryName small {
+  color: #58687b;
+}
+.unknown .categoryTrack span {
+  background: #9baac1;
+}
+.categoryHint {
+  font-size: 14px;
+  color: #596b82;
+  margin: 6px 0;
+}
+.categoryMore {
+  margin: 6px auto -8px;
+  padding: 0 15px;
+  min-height: 44px;
+  align-items: center;
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--ink);
+  border-radius: 10px;
+}
+.categoryMore[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.categoryItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border);
+}
+.categoryItem small {
+  display: block;
+  margin-top: 5px;
+}
+.categoryItem .categorySelect {
+  flex-shrink: 0;
+}
+.categoryEditor .wide {
+  position: sticky;
+  bottom: 10px;
+}
+.categoryEditor .wide:disabled {
+  opacity: 1;
+  background: #e6edf9;
+  color: #60728c;
+}
+.categoryEditor p {
+  font-size: 15px;
+}
+
+@media (max-width: 740px) {
+  .categoryRow {
+    gap: 9px;
+  }
+  .categoryIcon {
+    width: 36px;
+    height: 36px;
+    border-radius: 12px;
+  }
+  .categoryReport {
+    margin-top: 17px;
+    padding: 10px 0 14px;
+  }
+  .categoryReport h2 {
+    font-size: 18px;
+  }
+  .categorySelect select {
+    font-size: 16px;
+  }
+  .metricSelect select {
+    font-size: 14px;
+  }
+  .categoryValues {
+    font-size: 15px;
+  }
+  .categoryName,
+  .categoryValue {
+    gap: 6px;
+  }
+  .categoryValues small,
+  .categoryHint {
+    font-size: 13px;
+  }
+  .categoryLabel {
+    font-size: 12px;
+    margin-bottom: 3px;
+  }
+  .periodSwitch button {
+    padding-inline: 11px;
+  }
+  .libraryTitle {
+    margin-bottom: 18px;
+  }
+  .library .tabs {
+    gap: clamp(12px, 4vw, 22px);
+  }
+}
+@media (max-width: 360px) {
+  .libraryTitle h1 {
+    font-size: 26px;
+  }
+  .categoryIcon {
+    display: none;
+  }
+  .categoryRow {
+    gap: 5px;
+  }
+  .categoryValues {
+    font-size: 14px;
+  }
+  .periodSwitch button {
+    font-size: 13px;
+    padding-inline: 9px;
+  }
+}

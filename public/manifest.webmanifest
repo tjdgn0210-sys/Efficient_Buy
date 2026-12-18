@@ -1,0 +1,23 @@
+{
+  "name": "사말아?",
+  "short_name": "사말아?",
+  "start_url": "/",
+  "share_target": {
+    "action": "/share",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "title":"title","text":"text","url":"url",
+      "files":[{"name":"image","accept":["image/*"]}]
+    }
+  },
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "icons": [
+    { "src": "/samal-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/samal-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
+
+

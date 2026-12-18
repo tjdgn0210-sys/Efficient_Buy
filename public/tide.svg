@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 300" preserveAspectRatio="none">
+  <defs>
+    <path id="minnow" d="M0 0Q10-12 26-2L34-8Q32-2 35 6L26 2Q10 12 0 0" fill="#89cde7"/>
+  </defs>
+  <path fill="#e5f9ff" d="M0 11C93 44 177 6 251 16S432 42 527 19S735 39 818 26S1003 0 1080 24V0H0Z"/>
+  <path d="M45 29q27 4 46 1m140-5 16 1m131 13q66 0 99-10m395 0 38-7m44-3 13-1" stroke="white" stroke-width="4" stroke-linecap="round" fill="none"/>
+  <g fill="#beeafa" opacity=".45">
+    <path d="M32 18L0 80V34L13 15ZM171 18L76 208L209 19ZM645 14L560 210L676 17ZM845 15L712 254L901 9Z"/>
+  </g>
+  <g opacity=".83">
+    <use href="#minnow" transform="translate(448 64) rotate(-9) scale(.83)"/>
+    <use href="#minnow" transform="translate(489 49) rotate(-6) scale(.6)"/>
+    <use href="#minnow" transform="translate(487 78) scale(.47)"/>
+  </g>
+  <path fill="#b5e5f6" d="M0 260C118 247 184 309 338 274C391 261 457 257 520 290L528 300H0Z"/>
+  <path fill="#99d6f1" d="M0 278C170 262 183 308 358 282Q396 274 452 300H0Z"/>
+  <g stroke="#fff" stroke-linecap="round" stroke-width="4" fill="none">
+    <path d="M42 270l14-1m77 16 32 4m172-6 21-5"/>
+    <circle cx="34" cy="100" r="8" stroke-width="2.5"/>
+    <circle cx="46" cy="77" r="4" stroke-width="2"/>
+    <circle cx="417" cy="226" r="11" stroke-width="3"/>
+    <circle cx="402" cy="201" r="5" stroke-width="2.5"/>
+  </g>
+</svg>
