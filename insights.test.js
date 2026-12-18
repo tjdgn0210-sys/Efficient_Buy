@@ -10,7 +10,7 @@ test("공유 문구의 모델 번호와 원화 가격, 링크 구분", () => {
   assert.deepEqual(parseShare("https://example.com/530"), {
     link: "https://example.com/530",
   });
-  assert.equal(parseShare("정가 30000원 할인가 20000원").price, undefined);
+  assert.equal(parseShare("정가 30000원 할인가 20000원").price, "20000");
 });
 test("반품 제외, 하트 변화와 만족도, 결정 되돌리기", () => {
   const item = {

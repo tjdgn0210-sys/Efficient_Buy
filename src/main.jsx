@@ -1,11 +1,21 @@
 import { ordered, insight } from "./assist";
 import { Reaction, Replay } from "./Fish";
 import { Backup, Restore } from "./BackupPanel";
-import { suggest, monthlyReport } from "./assist";
+import { savedProduct, suggest, monthlyReport } from "./assist";
 import { ImportProduct, Reason, Pass, Insights } from "./Extras";
 const incoming = new URLSearchParams(location.search).get("share");
 import { EditGuard } from "./EditGuard";
 import { Sea } from "./Sea";
+import { parseShare } from "./insights";
+function newId() {
+  if (crypto.randomUUID) return crypto.randomUUID();
+  return "10000000-1000-4000-8000-100000000000".replace(/[018]/g, (c) =>
+    (
+      +c ^
+      (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (+c / 4)))
+    ).toString(16),
+  );
+}
 import React, { useState, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -336,9 +346,7 @@ function Hearts({ value, change }) {
           <Heart size={30} fill={n <= value ? "currentColor" : "none"} />
         </button>
       ))}
-      <small aria-live="polite">
-        {value ? wishes[value - 1] : "하트를 골라 주세요"}
-      </small>
+      <small aria-live="polite">{value ? wishes[value - 1] : ""}</small>
     </div>
   );
 }
@@ -397,9 +405,10 @@ function Entry(props) {
       if (props.item) return store.loadDraft(props.item.id);
       const entries = await store.drafts();
       if (!current) return;
-      const key = props.share
-        ? "new:" + crypto.randomUUID()
-        : entries[0]?.key || "new:" + crypto.randomUUID();
+      const key =
+        props.share || props.seedLink || props.seedFile
+          ? "new:" + newId()
+          : entries[0]?.key || "new:" + newId();
       props.draftRef.current = key;
       setList(entries);
       return store.loadDraft(key);
@@ -427,6 +436,8 @@ function Entry(props) {
       key={key}
       {...props}
       share={current ? null : props.share}
+      seedLink={current ? null : props.seedLink}
+      seedFile={current ? null : props.seedFile}
       imported={current?.imported}
       draftId={key}
       list={list}
@@ -443,6 +454,8 @@ function EntryForm({
   guard,
   dismiss,
   share,
+  seedLink,
+  seedFile,
   items,
   draftId,
   list,
@@ -462,16 +475,273 @@ function EntryForm({
   }));
   const [fields, setFields] = useState(() => ({
     ...initial,
+    ...(seedLink && parseShare(seedLink)),
     ...draft,
     // Older drafts may still carry the wishlist price.
     ...(purchased && { price: initial.price }),
   }));
+
   const { img, price, days, score } = fields;
+  const nameBox = useRef(null),
+    linkBox = useRef(null);
+  React.useLayoutEffect(() => {
+    function fit() {
+      for (const el of [nameBox.current, linkBox.current]) {
+        if (!el) continue;
+        el.style.height = "auto";
+        el.style.height = el.scrollHeight + 2 + "px";
+      }
+    }
+    fit();
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  });
+  const [notice, setNotice] = useState("");
+  const auto = useRef({});
+  const [catalogCategory, setCatalogCategory] = useState(null);
+  const [fallback, showFallback] = useState(false);
+  const scanId = useRef(0);
+
+  const [choices, setChoices] = useState([]);
+  const [scanCategory, setScanCategory] = useState(null);
+  const touched = useRef(new Set());
+  async function readScreen(file, attach = false) {
+    if (!file) return;
+    const id = ++scanId.current;
+    setChoices([]);
+    setScanCategory(null);
+    setLoading(true);
+    setNotice("사진에서 상품명과 가격을 읽고 있어요…");
+    try {
+      if (attach) {
+        const img = await store.photo(file);
+        if (id !== scanId.current) return;
+        setFields((old) => ({ ...old, img }));
+        delete auto.current.img;
+      }
+      if (
+        purchased ||
+        item ||
+        (fields.name &&
+          fields.price &&
+          !auto.current.name &&
+          !auto.current.price)
+      ) {
+        setNotice("");
+        return;
+      }
+      const { scan } = await import("./scan");
+      const values = await scan(file);
+      if (id !== scanId.current) return;
+      const previous = { ...auto.current };
+      const hints = suggest({ name: values.text, link: "" }, []).category;
+      setScanCategory(hints);
+      const updates = {};
+      for (const key of ["name", "price"]) {
+        if (
+          touched.current.has(key) ||
+          (fields[key] && previous[key] !== fields[key])
+        )
+          continue;
+        if (values[key]) updates[key] = values[key];
+        else if (previous[key] && attach) updates[key] = "";
+      }
+      Object.assign(auto.current, updates);
+      setFields((old) => ({ ...old, ...updates }));
+      if (
+        !values.price &&
+        values.choices.length > 1 &&
+        !touched.current.has("price")
+      )
+        setChoices(values.choices.slice(0, 6));
+      setNotice(
+        values.price
+          ? "사진에서 읽은 가격을 확인해 주세요."
+          : values.choices.length > 1
+            ? "판매가를 선택해 주세요."
+            : "가격이 보이지 않아요. 직접 입력해 주세요.",
+      );
+    } catch {
+      if (id === scanId.current) setNotice("사진의 글자를 읽지 못했어요.");
+    } finally {
+      if (id === scanId.current) setLoading(false);
+    }
+  }
+  useEffect(() => {
+    if (seedFile) readScreen(seedFile, true);
+  }, [seedFile]);
+  useEffect(() => {
+    const link = productLink(fields.link);
+    showFallback(false);
+    setCatalogCategory(null);
+    setNotice("");
+    if (
+      !link ||
+      (item && link === item.link) ||
+      (fields.name && fields.img && price)
+    )
+      return;
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      setNotice("상품 정보를 불러오는 중…");
+      try {
+        // 폰 앱 안에서만 읽기 기능을 불러온다. 웹에서는 서버에 요청한다.
+        const reader = window.Capacitor?.isNativePlatform?.()
+          ? await import("./productReader")
+          : null;
+        let response, data;
+        if (reader) {
+          try {
+            data = await reader.readProductNative(link);
+            response = { ok: true };
+          } catch (e) {
+            data = { error: e.code || "unavailable" };
+            response = { ok: false };
+          }
+        } else {
+          response = await fetch("/api/product", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ link }),
+            signal: controller.signal,
+          });
+          data = await response.json();
+        }
+        if (controller.signal.aborted) return;
+        if (
+          !response.ok &&
+          document.documentElement.dataset.samalaBridge &&
+          /^https:\/\/(www\.coupang\.com\/vp\/products\/\d+|link\.coupang\.com\/a\/[\w-]+)/.test(
+            link,
+          )
+        ) {
+          setNotice("브라우저에서 쿠팡 상품을 확인하고 있어요…");
+          const result = await new Promise((resolve) => {
+            const id = newId();
+            const finish = (value) => {
+              clearTimeout(timer);
+              window.removeEventListener("message", listen);
+              resolve(value);
+            };
+            function listen(e) {
+              if (
+                e.source === window &&
+                e.origin === location.origin &&
+                e.data?.samalaResult === id
+              )
+                finish(e.data.product);
+            }
+            const timer = setTimeout(() => finish(null), 22000);
+            window.addEventListener("message", listen);
+            window.postMessage({ samalaLookup: id, link }, location.origin);
+          });
+          if (controller.signal.aborted) return;
+          if (result?.name) {
+            data.name = result.name;
+            data.price = result.price;
+            if (result.photo)
+              try {
+                data.img = await store.photo(
+                  await (await fetch(result.photo)).blob(),
+                );
+              } catch {}
+            if (controller.signal.aborted) return;
+          }
+        }
+        if (data.category && data.name)
+          setCatalogCategory({
+            name: data.name,
+            category: data.category,
+            trail: data.trail,
+          });
+        const saved = savedProduct(link, items);
+        const reused = saved && (!data.name || !data.price);
+        if (saved) {
+          data.name ||= saved.name;
+          data.price ||= String(saved.listedPrice || saved.price);
+          data.img ||= saved.img;
+        }
+        showFallback(!data.name || !data.price);
+        if (!response.ok && !saved && !data.name) {
+          if (fields.name && price) {
+            setNotice("");
+            return;
+          }
+          setNotice(
+            {
+              restricted:
+                "쇼핑몰이 조회를 제한했어요. 상품명과 가격이 보이는 캡처를 선택해 주세요.",
+              missing: "상품 페이지가 없어요. 링크를 확인해 주세요.",
+            }[data.error] ||
+              "상품 페이지에 연결하지 못했어요. 링크를 확인하고 다시 시도해 주세요.",
+          );
+          return;
+        }
+        const updates = {};
+        if (data.img && !fields.img) updates.img = data.img;
+        if (data.name && !fields.name) updates.name = data.name;
+        if (data.price && !price && !purchased) updates.price = data.price;
+        auto.current = updates;
+        setFields((old) => ({
+          ...old,
+          ...Object.fromEntries(
+            Object.entries(updates).filter(([key]) => !old[key]),
+          ),
+        }));
+        const unsure = data.sure === false && data.choices?.length > 1;
+        if (unsure && !price && !purchased) setChoices(data.choices);
+        setNotice(
+          unsure
+            ? "가격이 여러 개로 보여요. 맞는 가격을 아래에서 눌러 주세요."
+            : data.source === "stale"
+            ? "최근 조회에 실패해 " +
+                new Date(data.checked).toLocaleString("ko-KR") +
+                " 기준 정보를 표시해요. 가격을 확인해 주세요."
+            : reused
+              ? "이전 기록에서 불러왔어요. 현재 가격을 확인해 주세요."
+              : data.name || data.price || data.img
+                ? data.img || fields.img
+                  ? ""
+                  : "사진을 찾지 못했어요. 직접 추가할 수 있어요."
+                : "정보를 가져오지 못했어요. 직접 입력해 주세요.",
+        );
+      } catch {
+        if (!controller.signal.aborted) {
+          showFallback(true);
+          setNotice("연결이 어려워요. 상품 캡처로 입력할 수 있어요.");
+        }
+      }
+    }, 500);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [fields.link]);
+
   const { category, duplicate } = React.useMemo(
-    () => (item ? {} : suggest(fields, items)),
-    [item, fields.name, fields.link, items],
+    () =>
+      item
+        ? {}
+        : suggest(
+            {
+              ...fields,
+              // 쇼핑몰의 분류 경로(신발 > 스니커즈)가 있으면 상품명보다 먼저 쓴다.
+              trail:
+                catalogCategory?.name === fields.name
+                  ? catalogCategory.trail
+                  : undefined,
+            },
+            items,
+          ),
+    [item, fields.name, fields.link, items, catalogCategory],
   );
-  const selectedCategory = fields.category ?? category;
+  const selectedCategory =
+    fields.category ??
+    (category === uncategorized
+      ? fields.name === catalogCategory?.name
+        ? catalogCategory.category
+        : scanCategory || uncategorized
+      : category);
   const [peek, preview] = useState(false);
   const [asking, setAsking] = useState(false);
   const [draftError, setDraftError] = useState(false);
@@ -479,7 +749,23 @@ function EntryForm({
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   function change(key, value) {
-    if (key === "link") setBadLink(false);
+    if (key === "link") {
+      setChoices([]);
+      setScanCategory(null);
+      scanId.current++;
+      setLoading(false);
+      setBadLink(false);
+      for (const k of Object.keys(auto.current))
+        if (fields[k] === auto.current[k])
+          setFields((old) => ({ ...old, [k]: "" }));
+      auto.current = {};
+    } else {
+      if (key === "name") setScanCategory(null);
+      if (key === "price") setChoices([]);
+      touched.current.add(key);
+      delete auto.current[key];
+    }
+
     setFields((previous) => ({ ...previous, [key]: value }));
     setError("");
   }
@@ -543,7 +829,7 @@ function EntryForm({
     }
     if (link === null) {
       const input = e.currentTarget.elements.namedItem("link");
-      input.closest("details").open = true;
+
       setBadLink(true);
       input.focus();
       input.scrollIntoView({ block: "center" });
@@ -563,7 +849,7 @@ function EntryForm({
         ? { ...item, ...data }
         : {
             ...data,
-            id: crypto.randomUUID(),
+            id: newId(),
             days: days || suggested,
             start: now,
             created: now,
@@ -619,18 +905,28 @@ function EntryForm({
       </div>
     );
   return (
-    <form onSubmit={submit}>
-      {!item && (
+    <form
+      className="productEntry"
+      onSubmit={submit}
+      onPaste={(e) => {
+        const file = e.clipboardData.files?.[0];
+        if (file?.type.startsWith("image/")) {
+          e.preventDefault();
+          readScreen(file, true);
+        }
+      }}
+    >
+      {share && !item && (
         <ImportProduct
           incoming={share}
-          fields={fields}
-          apply={(data, merge) => {
-            if (changes && !merge)
-              return switchTo("new:" + crypto.randomUUID(), data);
-            setBadLink(false);
-            setFields((old) => ({ ...old, ...data }));
-          }}
-          hasDraft={!!changes}
+          apply={(data) =>
+            setFields((old) => ({
+              ...old,
+              ...Object.fromEntries(
+                Object.entries(data).filter(([k]) => !old[k]),
+              ),
+            }))
+          }
         />
       )}
       {!item && list.length > 0 && (
@@ -639,7 +935,7 @@ function EntryForm({
           <button
             type="button"
             className="text"
-            onClick={() => switchTo("new:" + crypto.randomUUID())}
+            onClick={() => switchTo("new:" + newId())}
           >
             ＋ 새 상품 작성
           </button>
@@ -668,6 +964,67 @@ function EntryForm({
           자동 임시 저장에 실패했어요. 저장 공간을 확인해 주세요.
         </p>
       )}
+
+      {!purchased && <Budget items={items} now={now} price={price} />}
+      <label>
+        상품 링크 <small>선택</small>
+        <textarea
+          rows={1}
+          ref={linkBox}
+          spellCheck={false}
+          inputMode="url"
+          autoCapitalize="none"
+          aria-invalid={badLink}
+          aria-describedby={badLink ? "linkError" : undefined}
+          name="link"
+          onPaste={(e) => {
+            if (e.clipboardData.files?.length) return;
+            const data = parseShare(e.clipboardData.getData("text/plain"));
+            if (!data.link && !data.price && !data.name) return;
+            if (!data.link && !data.price && !fields.link) return;
+            e.preventDefault();
+            if (data.link) {
+              change("link", data.link);
+              for (const k of ["name", "price"])
+                if (data[k] && !touched.current.has(k))
+                  auto.current[k] = data[k];
+            } else setNotice("");
+            setFields((old) => ({
+              ...old,
+              ...(!old.name && data.name ? { name: data.name } : {}),
+              ...(!purchased && !old.price && data.price
+                ? { price: data.price }
+                : {}),
+            }));
+          }}
+          placeholder="링크 붙여넣기"
+          value={fields.link}
+          onChange={(e) => change("link", e.target.value)}
+        />
+        {badLink && (
+          <span id="linkError" role="alert">
+            상품 주소를 확인해 주세요. 예시처럼 입력하거나 비워 두세요.
+            (www.example.com)
+          </span>
+        )}
+      </label>
+
+      {notice && <small role="status">{notice}</small>}
+      {fallback && (!fields.name || !price) && (
+        <label className="captureAction">
+          캡처로 자동 입력
+          <input
+            type="file"
+            accept="image/*"
+            aria-label="상품 화면 캡처"
+            disabled={loading}
+            onChange={(e) => {
+              readScreen(e.target.files[0]);
+              e.target.value = "";
+            }}
+          />
+        </label>
+      )}
       <div className="entryTop">
         <label className="upload">
           {img ? (
@@ -685,22 +1042,17 @@ function EntryForm({
             onChange={async (e) => {
               const file = e.target.files[0];
               if (!file) return;
-              setLoading(true);
-              try {
-                change("img", await store.photo(file));
-                setError("");
-              } catch {
-                setError("사진을 읽지 못했어요. 다른 사진을 골라 주세요.");
-              } finally {
-                setLoading(false);
-              }
+              e.target.value = "";
+              await readScreen(file, true);
             }}
           />
         </label>
         <div>
           <label>
             상품명
-            <input
+            <textarea
+              ref={nameBox}
+              rows={1}
               name="name"
               placeholder="어떤 상품인가요?"
               maxLength={80}
@@ -723,11 +1075,20 @@ function EntryForm({
           )}
         </div>
       </div>
+      {choices.length > 1 && (
+        <div className="chips">
+          {choices.map((n) => (
+            <button key={n} type="button" onClick={() => change("price", n)}>
+              {money(+n)}
+            </button>
+          ))}
+        </div>
+      )}
       <label className="categoryField">
         <span>
           카테고리{" "}
           <small>
-            {!fields.category && category !== uncategorized
+            {!fields.category && selectedCategory !== uncategorized
               ? "자동 추천"
               : "선택"}
           </small>
@@ -784,32 +1145,16 @@ function EntryForm({
             value={days || suggested}
             change={(value) => change("days", value)}
           />
-          <SchedulePreview days={days || suggested} now={now} />
+          <details className="scheduleDetails">
+            <summary>확인 일정</summary>
+            <SchedulePreview days={days || suggested} now={now} />
+          </details>
         </>
       )}
-      <details open={item || draft?.link || draft?.reason ? true : undefined}>
+      <details open={fields.reason ? true : undefined}>
         <summary>
-          상품 링크와 이유 <small>선택</small>
+          갖고 싶은 이유 <small>선택</small>
         </summary>{" "}
-        <label>
-          상품 링크 <small>선택</small>
-          <input
-            inputMode="url"
-            autoCapitalize="none"
-            aria-invalid={badLink}
-            aria-describedby={badLink ? "linkError" : undefined}
-            name="link"
-            placeholder="https://"
-            value={fields.link}
-            onChange={(e) => change("link", e.target.value)}
-          />
-          {badLink && (
-            <span id="linkError" role="alert">
-              상품 주소를 확인해 주세요. 예시처럼 입력하거나 비워 두세요.
-              (www.example.com)
-            </span>
-          )}
-        </label>
         <label>
           갖고 싶은 이유 <small>선택</small>
           <input
@@ -822,9 +1167,11 @@ function EntryForm({
         </label>
       </details>
       {error && <p role="alert">{error}</p>}
-      <button className="primary wide" disabled={loading}>
-        {loading ? "사진 불러오는 중…" : item ? "저장하기" : "고민함에 담기"}
-      </button>
+      <div className="saveProduct">
+        <button className="primary wide" disabled={loading}>
+          {loading ? "사진 불러오는 중…" : item ? "저장하기" : "고민함에 담기"}
+        </button>
+      </div>
     </form>
   );
 }
@@ -1130,6 +1477,64 @@ function Detail({ item, now, open, commit, nextItem, hint, done }) {
     </>
   );
 }
+
+function Budget({ items, now, price, home = false }) {
+  const [limit, setLimit] = useState(
+    () => Number(localStorage.getItem("monthlyLimit")) || 0,
+  );
+  const [editing, edit] = useState(false);
+  const [value, update] = useState(String(limit || ""));
+  const spent = monthlyReport(items, now).current;
+  const left = limit - spent;
+  const balance = (n) => money(Math.abs(n)) + (n < 0 ? " 초과" : " 남음");
+  if (!home && !limit) return null;
+  return (
+    <section className={home ? "budget homeBudget" : "budget"}>
+      <div>
+        <strong>이번 달 {limit ? balance(left) : "쇼핑 예산"}</strong>
+        {home && (
+          <button
+            type="button"
+            onClick={() => {
+              update(String(limit || ""));
+              edit(!editing);
+            }}
+          >
+            {editing ? "취소" : limit ? "예산 수정" : "예산 설정"}
+          </button>
+        )}
+      </div>
+      {home && (
+        <small>
+          지출 {money(spent)}
+          {limit > 0 && " / 월 예산 " + money(limit)}
+        </small>
+      )}
+      {editing && (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            localStorage.setItem("monthlyLimit", value);
+            setLimit(+value);
+            edit(false);
+          }}
+        >
+          <PriceField
+            label="매달 사용할 금액 (원)"
+            value={value}
+            change={update}
+          />
+          <button disabled={!+value}>저장</button>
+        </form>
+      )}
+      {!home && +price > 0 && (
+        <small style={{ color: left < price ? "#ae3623" : undefined }}>
+          구매 후 {balance(left - price)}
+        </small>
+      )}
+    </section>
+  );
+}
 function PriceField({ label, value, change }) {
   return (
     <label>
@@ -1144,7 +1549,7 @@ function PriceField({ label, value, change }) {
     </label>
   );
 }
-function Transaction({ item, commit, now, mode, guard, dismiss }) {
+function Transaction({ items, item, commit, now, mode, guard, dismiss }) {
   const creating = mode === "purchase";
   const [why, setWhy] = useState(item.decisionReason || "");
   const refundOnly = mode === "refund";
@@ -1221,6 +1626,9 @@ function Transaction({ item, commit, now, mode, guard, dismiss }) {
               value={price}
               change={setPrice}
             />
+            {purchaseDate.slice(0, 7) === initialDate.slice(0, 7) && (
+              <Budget items={items} now={now} price={price} />
+            )}
           </>
         )}
         {!creating && (
@@ -1360,6 +1768,7 @@ const titles = {
   extend: "고민 기간 연장",
   pass: "고민을 마칠까요?",
   delete: "상품을 삭제할까요?",
+  purge: "영구 삭제할까요?",
   clear: "예시를 모두 지울까요?",
   review: "구매 후 만족도",
   alerts: "알림",
@@ -1424,7 +1833,7 @@ function App({ initial }) {
     samples = stored.filter((i) => i.sample);
   const timer = useRef(),
     { type, id } = modal,
-    item = items.find((i) => i.id === id);
+    item = (type === "purge" ? trash : items).find((i) => i.id === id);
   const guard = useRef(null),
     draftRef = useRef();
   const active = ordered(items, now),
@@ -1459,6 +1868,8 @@ function App({ initial }) {
     say("");
     show({
       type,
+      seedLink: type === "add" ? i?.link : undefined,
+      seedFile: type === "add" ? i?.file : undefined,
       id: i?.id,
       index,
       total: type === "check" ? dueItems.length : undefined,
@@ -1511,7 +1922,7 @@ function App({ initial }) {
     const refresh = () => tick(Date.now());
     const interval = setInterval(refresh, 10000);
     window.addEventListener("focus", refresh);
-    if (store.supported) {
+    if ("serviceWorker" in navigator) {
       navigator.serviceWorker.addEventListener("message", (e) => {
         if (e.data === "check") {
           refresh();
@@ -1520,10 +1931,10 @@ function App({ initial }) {
       });
       navigator.serviceWorker
         .register("/sw.js")
-        .then(() => store.sync(initial))
+        .then(() => (store.supported ? store.sync(initial) : false))
         .then(setPush)
         .catch(() => {
-          if (Notification.permission === "granted")
+          if (store.supported && Notification.permission === "granted")
             notify("알림 일정을 확인하지 못했어요.");
         });
     }
@@ -1575,7 +1986,11 @@ function App({ initial }) {
         [
           ...next,
           ...archive,
-          ...trash.filter((t) => !next.some((n) => n.id === t.id)),
+          ...trash.filter(
+            (t) =>
+              !(type === "purge" && t.id === id) &&
+              !next.some((n) => n.id === t.id),
+          ),
         ],
         type,
         type === "add" ? draftRef.current : id,
@@ -1755,8 +2170,8 @@ function App({ initial }) {
       </div>
       <p className="muted">
         {store.supported
-          ? "직접 담은 상품의 마음 확인일과 구매 14일 후에 알려드려요. 서버에는 알림 수신 정보와 일정만 저장해요."
-          : "이 환경에서는 알림을 지원하지 않아요. iPhone에서는 홈 화면에 추가해 실행해 주세요."}
+          ? "마음 확인일과 구매 14일 후에 알려드려요."
+          : "이 브라우저에서는 알림을 지원하지 않아요."}
       </p>
     </>
   );
@@ -1812,13 +2227,12 @@ function App({ initial }) {
       <main className="shell">
         {page === 0 ? (
           <>
-            <section className="hero">
+            <section className="hero compactSea">
               <Sea
                 hasItems={!!active.length}
                 review={!!reviewsDue.length && todo === reviewsDue}
               />
               <div className="copy">
-                <div className="date">{date(now, true)}</div>
                 <h1>
                   {dueItems.length
                     ? "지금도 갖고 싶나요?"
@@ -1830,41 +2244,70 @@ function App({ initial }) {
                           ? "천천히 고민해 봐요."
                           : "요즘 뭘 갖고 싶어요?"}
                 </h1>
-                {!todo.length && active.length > 0 && (
-                  <p>
+                {todo.length > 0 ? (
+                  <button
+                    className="primary"
+                    aria-label={actionText(todo[0], now)}
+                    onClick={() => select(todo[0])}
+                  >
+                    <span>
+                      {actionText(todo[0], now)} ({todo.length})
+                    </span>
+                    <ArrowRight size={18} />
+                  </button>
+                ) : active.length > 0 ? (
+                  <p className="nextCheck">
                     다음 확인 ·{" "}
                     {when(Math.min(...active.map((i) => reminders(i)[0])), now)}
                   </p>
-                )}
-                {!items.length && <p>바로 사기 전에, 며칠만 생각해 봐요.</p>}
-                <button
-                  className="primary"
-                  onClick={() =>
-                    todo.length
-                      ? select(todo[0])
-                      : active.length
-                        ? go(1)
-                        : open("add")
-                  }
-                >
-                  {todo.length
-                    ? actionText(todo[0], now)
-                    : active.length
-                      ? "고민함 보기"
-                      : items.length
-                        ? "새 상품 담기"
-                        : "첫 상품 담기"}
-                  {todo.length > 0 && (
-                    <span aria-hidden="true">({todo.length})</span>
-                  )}
-                  <ArrowRight size={18} />
-                </button>
+                ) : null}
               </div>
             </section>
+            <div className="homeActions">
+              <Budget home items={items} now={now} />
+              <form
+                className="quickAdd"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const input = e.currentTarget.elements.address;
+                  const link = input.value.trim();
+                  input.value = "";
+                  open("add", { link });
+                }}
+              >
+                <input
+                  name="address"
+                  onPaste={(e) => {
+                    const file = e.clipboardData.files?.[0];
+                    if (file?.type.startsWith("image/")) {
+                      e.preventDefault();
+                      open("add", { file });
+                      return;
+                    }
+                    const link = e.clipboardData.getData("text/plain").trim();
+                    const parsed = parseShare(link);
+                    if (!parsed.link && !(parsed.price && parsed.name)) return;
+                    e.preventDefault();
+                    e.currentTarget.value = "";
+                    open("add", { link });
+                  }}
+                  aria-label="상품 링크로 담기"
+                  placeholder="링크·사진 붙여넣기"
+                  inputMode="url"
+                  autoCapitalize="none"
+                />
+                <button className="primary">
+                  {items.length ? "새 상품 담기" : "첫 상품 담기"}
+                </button>
+              </form>
+            </div>
             {!items.length ? (
-              <Welcome open={open} />
+              <details className="intro">
+                <summary>사용법과 예시 보기</summary>
+                <Welcome open={open} />
+              </details>
             ) : (
-              <div className="desk">
+              <div className="desk homeList">
                 <section>
                   <div className="sectionHead line">
                     <h2>
@@ -1876,11 +2319,6 @@ function App({ initial }) {
                   </div>
                   {cards(active.slice(0, 4))}
                 </section>
-                <Stats
-                  items={closed.filter((i) => i.closed >= monthStart)}
-                  now={now}
-                  go={() => go(2, true)}
-                />
               </div>
             )}
           </>
@@ -1932,23 +2370,11 @@ function App({ initial }) {
                 </div>
                 {analysis && (
                   <>
-                    <p className="muted">
-                      내려놓은 금액은 사지 않기로 한 상품의 가격을 더한
-                      값이에요.
-                      {hasReturns && (
-                        <>
-                          <br />
-                          구매{" "}
-                          {
-                            records.filter(
-                              (i) => i.status === "bought" && !isReturned(i),
-                            ).length
-                          }
-                          개 · 반품 {records.filter(isReturned).length}개.
-                          환불받은 금액만 지출에서 뺐어요.
-                        </>
-                      )}
-                    </p>
+                    {hasReturns && (
+                      <p className="muted">
+                        반품 {records.filter(isReturned).length}개 · 환불 반영
+                      </p>
+                    )}
                     {report?.compare && (
                       <div className="advice">
                         <b>지난달 전체 지출 {money(report.last)}</b>
@@ -1979,28 +2405,30 @@ function App({ initial }) {
             )}
             {(page === 1 || !analysis) && (
               <>
-                <div className="tools">
-                  <div className="tabs">
-                    {tabs.map((t, j) => (
-                      <button
-                        key={j}
-                        aria-pressed={selectedTab === j}
-                        onClick={() => tab(j)}
-                      >
-                        {t}
-                      </button>
-                    ))}
+                {(page === 1 ? active.length : records.length) > 0 && (
+                  <div className="tools">
+                    <div className="tabs">
+                      {tabs.map((t, j) => (
+                        <button
+                          key={j}
+                          aria-pressed={selectedTab === j}
+                          onClick={() => tab(j)}
+                        >
+                          {t}
+                        </button>
+                      ))}
+                    </div>
+                    <label className="search">
+                      <Search size={18} />
+                      <input
+                        placeholder="상품명 또는 카테고리 검색"
+                        aria-label="상품 검색"
+                        value={search}
+                        onChange={(e) => query(e.target.value)}
+                      />
+                    </label>
                   </div>
-                  <label className="search">
-                    <Search size={18} />
-                    <input
-                      placeholder="상품명 또는 카테고리 검색"
-                      aria-label="상품 검색"
-                      value={search}
-                      onChange={(e) => query(e.target.value)}
-                    />
-                  </label>
-                </div>
+                )}
                 {cards(list)}
               </>
             )}
@@ -2011,10 +2439,7 @@ function App({ initial }) {
             <div className="panel">{bellSetting}</div>
             <div className="panel">
               <h3>나의 데이터</h3>
-              <p>
-                상품과 마음 기록은 이 기기의 현재 브라우저에 저장돼요. 사이트
-                데이터를 지우면 기록도 사라져요.
-              </p>
+              <p>이 브라우저의 데이터를 지우면 기록도 사라져요.</p>
               <Backup
                 preview={(data, plan) => {
                   say("");
@@ -2025,7 +2450,7 @@ function App({ initial }) {
                 <details>
                   <summary>최근 삭제한 상품 {trash.length}개</summary>
                   {trash.map((row) => (
-                    <div className="line" key={row.id}>
+                    <div className="trashRow" key={row.id}>
                       <span>
                         {row.name}{" "}
                         <small>
@@ -2037,6 +2462,12 @@ function App({ initial }) {
                         onClick={() => restore(row)}
                       >
                         복원
+                      </button>
+                      <button
+                        className="text danger"
+                        onClick={() => open("purge", row)}
+                      >
+                        영구 삭제
                       </button>
                     </div>
                   ))}
@@ -2069,8 +2500,8 @@ function App({ initial }) {
                 </>
               )}
             </div>
-            <div className="panel">
-              <h3>사말아? 사용법</h3>
+            <details className="panel">
+              <summary>사말아? 사용법</summary>
               <p>
                 상품을 담고 고민 기간을 정해 보세요. 중간에 마음을 확인하고
                 마지막 날에는 구매하거나 내려놓을 수 있어요. 확신이 없으면
@@ -2083,7 +2514,7 @@ function App({ initial }) {
               <button className="secondary" onClick={() => open("demo")}>
                 예시로 체험하기
               </button>
-            </div>
+            </details>
           </section>
         )}
       </main>
@@ -2129,6 +2560,8 @@ function App({ initial }) {
               items={items}
               draftRef={draftRef}
               share={modal.share}
+              seedLink={modal.seedLink}
+              seedFile={modal.seedFile}
               item={item}
               commit={commit}
               now={now}
@@ -2176,6 +2609,7 @@ function App({ initial }) {
           {type === "extend" && <Extend {...{ item, commit, now }} />}
           {["purchase", "editPurchase", "refund"].includes(type) && (
             <Transaction
+              items={items}
               {...{ item, commit, now, guard }}
               mode={type}
               dismiss={close}
@@ -2276,6 +2710,23 @@ function App({ initial }) {
               <Mini item={item} />
               {type === "pass" && <p>구매하지 않기로 한 상품으로 기록해요.</p>}
             </Pass>
+          )}
+          {type === "purge" && item && (
+            <>
+              <Mini item={item} />
+              <p>이 기기에서 복원할 수 없어요. 기존 백업 파일은 유지돼요.</p>
+              <div className="actions decisionPair">
+                <button className="secondary" onClick={close}>
+                  취소
+                </button>
+                <button
+                  className="primary red"
+                  onClick={() => update(items, "영구 삭제했어요.")}
+                >
+                  영구 삭제
+                </button>
+              </div>
+            </>
           )}
           {type === "delete" && (
             <>

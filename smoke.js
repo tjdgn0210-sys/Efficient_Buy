@@ -18,7 +18,7 @@ try {
   await p.clock.setFixedTime(new Date(now));
   await p.goto("http://127.0.0.1:5173/");
   await see("첫 상품 담기");
-  await button("예시로 체험하기");
+  await p.locator(".intro summary").click(); await button("예시로 체험하기");
   await p.locator("dialog .fish-active").waitFor();
   await button("조금 끌려요");
   await button("마음 변화 보기");
@@ -34,7 +34,7 @@ try {
   const category = p.locator("select[name=category]");
   await category.selectOption("디지털·가전");
   await button("정말 갖고 싶어요");
-  await p.locator("summary").filter({hasText:"상품 링크"}).click();
+  await p.locator("summary").filter({hasText:"갖고 싶은 이유"}).click();
   await p.locator("[name=link]").fill("https://example.org/");
   await p.locator("input[type=file]").setInputFiles("public/item0.webp");
   await p.locator(".upload img").waitFor();
@@ -78,7 +78,7 @@ try {
   await button("당장 사고 싶어요");
   await button("1일");
   await button("고민함에 담기");
-  await see("운동화");
+  await p.locator("dialog").waitFor({state:"hidden"}); await see("운동화");
   await p.clock.setFixedTime(new Date(now + 17.5 * 3600000));
   await p.reload();
   await button("운동화 상세 보기");
@@ -154,13 +154,13 @@ try {
   };
   await loadFixture(p, [...previous, personal]);
   assert.equal(await p.locator(".row").count(), 1);
-  assert.deepEqual(await p.locator(".numbers dd").allTextContents(), [
+  await button("기록"); assert.deepEqual(await p.locator(".numbers dd").allTextContents(), [
     "0개",
     "0원",
     "0개",
     "0원",
   ]);
-  await button("알림 1개");
+  await button("홈"); await button("알림 1개");
   await p.locator(".notice", { hasText: "내 이어폰" }).click();
   await button("갖고 싶지 않아요");
   await see("상품 상세");
@@ -182,13 +182,13 @@ try {
   assert.equal(await p.locator(".history small").count(), 2);
   await button("닫기");
   await button("설정");
-  assert.equal(await p.locator(".settings details").count(), 0);
+  assert.equal(await p.locator(".settings details:not(.panel)").count(), 0);
   await button("상품 담기");
   await button("닫기");
   await p.locator("dialog").waitFor({ state: "hidden" });
   await button("상품 담기");
   await p.locator("[name=name]").fill("새 초안");
-  await p.locator("summary").filter({hasText:"상품 링크"}).click();
+  await p.locator("summary").filter({hasText:"갖고 싶은 이유"}).click();
   await p.locator("[name=reason]").fill("휴대용");
   await p.reload();
   await button("상품 담기");

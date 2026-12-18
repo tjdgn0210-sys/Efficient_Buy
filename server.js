@@ -1,3 +1,4 @@
+import { productHandler } from "./catalog.js";
 import express from "express";
 import * as push from "web-push";
 import {
@@ -27,6 +28,7 @@ push.setVapidDetails(
   keys.publicKey,
   keys.privateKey,
 );
+app.post("/api/product", express.json({ limit: "8kb" }), productHandler);
 app.get("/api/key", (_, res) => res.type("text/plain").send(keys.publicKey));
 app.post("/api/schedule", express.json({ limit: "32kb" }), (req, res) => {
   if (req.headers["sec-fetch-site"] === "cross-site")
@@ -96,4 +98,3 @@ if (dev) {
   );
 } else app.use(express.static("dist"));
 app.listen(port, "127.0.0.1", () => console.log("http://127.0.0.1:" + port));
-

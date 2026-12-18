@@ -1,0 +1,7 @@
+{
+  "appId": "app.samala.buy",
+  "appName": "사말아?",
+  "webDir": "dist",
+  "android": { "allowMixedContent": false },
+  "ios": { "contentInset": "always" }
+}

@@ -155,11 +155,7 @@ function Ranking({ items, metric, since, onGroup }) {
           />
         ))}
       </ul>
-      {unknown && (
-        <p className="categoryHint">
-          미분류를 누르면 상품별로 카테고리를 지정할 수 있어요.
-        </p>
-      )}
+
       {known.length > 3 && (
         <button
           className="categoryMore"

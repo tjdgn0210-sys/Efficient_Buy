@@ -1,3 +1,4 @@
+import { readAmounts, readName } from "./amounts.js";
 import {
   productLink,
   day,
@@ -8,6 +9,11 @@ import {
 } from "./model.js";
 
 export function parseShare(text) {
+  text = text
+    .replace(/\[([^\]]*)\]\((https?:\/\/[^\s]+)\)/g, (_, label, url) =>
+      label.startsWith("http") ? url : label + "\n" + url,
+    )
+    .replace(/쿠팡을?\s*추천\s*합니다[!！.]*/g, "");
   const fields = {};
   const raw =
     text
@@ -24,21 +30,9 @@ export function parseShare(text) {
         .split(/\r?\n/),
     ),
   ].join("\n");
-  const prices = [...clean.matchAll(/(?:[₩￦]\s*\d[\d,]*|\d[\d,]*\s*원)/g)];
-  if (prices.length === 1) {
-    const digits = prices[0][0].replace(/\D/g, "");
-    if (digits.length <= 12) fields.price = digits;
-  }
-  const name = clean
-    .split(/\r?\n/)
-    .map((line) =>
-      line
-        .replace(/^(상품명|제품명|가격|판매가|링크|URL)\s*[:：]\s*/i, "")
-        .replace(/(?:[₩￦]\s*\d[\d,]*|\d[\d,]*\s*원)/g, "")
-        .replace(/[\s|·:-]+$/, "")
-        .trim(),
-    )
-    .find(Boolean);
+  const { price } = readAmounts(clean);
+  if (price) fields.price = price;
+  const name = readName(clean);
   if (name) fields.name = name.slice(0, 80);
   return fields;
 }

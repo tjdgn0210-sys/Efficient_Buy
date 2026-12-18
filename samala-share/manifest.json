@@ -1,0 +1,25 @@
+{
+  "manifest_version": 3,
+  "name": "사말아? 상품 공유",
+  "version": "1.0.0",
+  "description": "열어 둔 쿠팡 상품을 사말아?에 담습니다.",
+  "permissions": ["activeTab", "scripting"],
+  "host_permissions": [
+    "http://127.0.0.1/*",
+    "https://*.coupangcdn.com/*",
+    "https://www.coupang.com/*"
+  ],
+  "action": {
+    "default_title": "사말아?에 담기"
+  },
+  "background": {
+    "service_worker": "share.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["http://127.0.0.1/*"],
+      "js": ["bridge.js"],
+      "run_at": "document_start"
+    }
+  ]
+}

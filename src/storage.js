@@ -123,7 +123,8 @@ export async function save(items, action, id, categoryChanges, original) {
       merged = [...items.filter((i) => !before.has(i.id)), ...current.values()];
       store.put(merged, "items");
     };
-    if (["add", "edit", "delete"].includes(action)) store.delete(draftKey(id));
+    if (["add", "edit", "delete", "purge"].includes(action))
+      store.delete(draftKey(id));
     // Invalidate only the superseded field, atomically with the new record.
     function forgetField(itemId, field) {
       const key = draftKey(itemId);

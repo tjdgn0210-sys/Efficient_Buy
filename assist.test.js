@@ -41,3 +41,17 @@ test("연도 경계에서도 환불 제외한 월 지출 비교", () => {
     compare: true,
   });
 });
+import {savedProduct} from "./src/assist.js";
+import {parseShare} from "./src/insights.js";
+test("구매 옵션을 구별하고 광고 매개변수는 무시",()=>{
+const link="https://www.coupang.com/vp/products/123?itemId=456&vendorItemId=789";
+const row={link,name:"무선 헤드폰"};
+assert.equal(savedProduct(link+"&searchId=ad",[row]),row);
+assert.equal(savedProduct(link.replace("456","657"),[row]),undefined);
+assert.equal(savedProduct(link,[{...row,sample:true}]),undefined);
+});
+test("공유 문구와 링크 분류",()=>{
+const link="https://store.nintendo.co.kr/70010000116665";
+assert.equal(suggest({link,name:"어드벤처"},[]).category,"취미·여가");
+assert.deepEqual(parseShare("쿠팡을 추천합니다!\n무선 헤드폰\n64,800원\nhttps://example.com/item"),{name:"무선 헤드폰",price:"64800",link:"https://example.com/item"});
+});

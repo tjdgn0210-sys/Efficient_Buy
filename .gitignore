@@ -1,6 +1,11 @@
-node_modules
-dist
+*.log
 .private
+android/.gradle
+android/app/build
+android/app/src/main/assets/public
+dist
+ios/App/App/public
+ios/App/Pods
+node_modules
 sheet.png
 test-*.png
-*.log

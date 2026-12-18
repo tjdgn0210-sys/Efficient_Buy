@@ -47,8 +47,8 @@ button:disabled {
 }
 :focus-visible,
 .upload:focus-within {
-  outline: 3px solid #3065db;
-  outline-offset: 3px;
+  outline: 2px solid #3065db;
+  outline-offset: -2px;
 }
 svg {
   flex-shrink: 0;
@@ -1470,3 +1470,51 @@ dialog {
     padding-right: 2px;
   }
 }
+.productEntry textarea:is([name=name],[name=link]) {
+ display:block;width:100%;min-width:0;min-height:44px;margin-top:7px;
+ font:500 16px/1.4 "Pretendard Variable",sans-serif;letter-spacing:-.02em;word-break:keep-all;overflow-wrap:anywhere;
+ padding:10px 12px;border:1px solid #d7dee9;border-radius:12px;resize:none;overflow:hidden;color:inherit;
+}
+.productEntry .entryTop{margin-top:16px;grid-template-columns:32% minmax(0,1fr);gap:14px;align-items:center}
+.productEntry .entryTop>div{min-width:0}
+.productEntry .upload{height:auto;aspect-ratio:1;background:#f3f6fa;border:1px solid #e5eaf1}
+.productEntry .upload img,.picture .product{object-fit:contain;background:#f3f6fa}
+.productEntry .importer{margin-top:14px}
+.productEntry .saveProduct{background:white;padding:10px 0 max(10px,env(safe-area-inset-bottom));border-top:1px solid #edf0f5;margin-top:14px}
+.productEntry .saveProduct button{margin:0}
+dialog:has(.productEntry){scroll-padding-block:16px 88px}
+.inside:has(.productEntry){padding-bottom:0}
+@media(max-width:740px){
+ dialog:has(.productEntry){max-height:calc(100dvh - max(12px,env(safe-area-inset-top)))}
+ .inside:has(.productEntry){padding-inline:clamp(14px,4.6vw,22px)}
+ .inside:has(.productEntry) .modalHead{margin:-6px -4px 9px 0}
+ .productEntry .entryTop{gap:10px}
+ .productEntry .periods{gap:4px}
+ .productEntry .periods button{padding-inline:0;min-width:0}
+ .quickAdd .primary{flex-shrink:0}
+}
+
+.productEntry textarea[name=link]{word-break:break-all;max-height:96px;overflow-y:auto}
+@media(max-height:700px){.productEntry .saveProduct{position:static}}
+.desk.homeList{display:block;padding-top:22px}
+.productEntry .captureAction{position:relative;display:flex;justify-content:center;align-items:center;min-height:44px;background:#edf4ff;color:#174da8;border-radius:12px;margin-bottom:14px;overflow:hidden}
+.captureAction input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+.captureAction:focus-within{outline:2px solid var(--accent)}
+.settings .panel{padding-block:20px}
+@media(min-width:860px){
+.homeActions{display:grid;grid-template-columns:1fr 1.15fr;gap:24px;align-items:center}
+.homeActions .homeBudget{margin:16px 0 0}
+.homeActions .quickAdd{margin-top:16px}
+}
+
+.productEntry :is(input,textarea,select):focus-visible{outline:2px solid #3065db;outline-offset:-2px}
+.productEntry label,.productEntry .field{line-height:1.4}
+.productEntry .entryTop>div label{display:block}
+.productEntry .entryTop label+label{margin-top:12px}
+.trashRow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:12px 0;border-top:1px solid var(--border)}
+.trashRow>span{min-width:0;font-size:15px;font-weight:600;overflow-wrap:anywhere}
+.trashRow small{display:block;margin-top:5px;color:var(--gray);font-weight:400}
+.trashRow button.text{white-space:nowrap;min-height:44px;padding:0 6px;font-size:14px}
+.trashRow button.danger{color:#b02d24}
+.habitDetail{margin-top:16px}
+.habitDetail summary{font-size:14px;color:var(--ink)}
